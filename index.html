@@ -2574,7 +2574,7 @@
                 var quickJoinBox = document.getElementById('quickJoinBox');
                 if (quickJoinBox) quickJoinBox.classList.toggle('hidden', !!myEntry || isDrawn || deadlinePassed);
                 if (tabRegisterBtn) {
-                    var hideRegTab = deadlinePassed || (isDrawn && !myEntry);
+                    var hideRegTab = !myEntry && (deadlinePassed || isDrawn);
                     tabRegisterBtn.classList.toggle('hidden', hideRegTab);
                 }
 
@@ -2650,8 +2650,9 @@
                 var rightButtonHtml = '';
                 if (isDrawn) {
                     rightButtonHtml = '<button type="button" onclick="requestRevealMatch(\'' + safeId + '\')" class="flex-1 py-2.5 px-3 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow transition-colors"><i data-lucide="gift" class="w-3.5 h-3.5 text-gold-400"></i><span>Unwrap Match</span></button>';
-                } else if (isWishlistDeadlinePassed(currentGroupData)) {
-                    rightButtonHtml = '<span class="py-2.5 px-3 rounded-xl bg-cream-200/70 text-evergreen-800/70 font-semibold text-xs">Locked</span>';
+                    if (isMine) {
+                        rightButtonHtml += '<button type="button" onclick="requestEditParticipant(\'' + safeId + '\')" class="py-2.5 px-3.5 rounded-xl bg-evergreen-900 hover:bg-evergreen-800 text-cream-50 font-semibold text-xs transition-colors">Edit</button>';
+                    }
                 } else if (isMine) {
                     rightButtonHtml = '<button type="button" onclick="requestEditParticipant(\'' + safeId + '\')" class="py-2.5 px-3.5 rounded-xl bg-evergreen-900 hover:bg-evergreen-800 text-cream-50 font-semibold text-xs transition-colors">Edit</button>';
                 }
@@ -2683,7 +2684,7 @@
             window.switchRoomTab = function(tabName) {
                 var myExisting = findMyParticipantInRoom(currentGroupData);
                 if (tabName === 'register' && currentGroupData) {
-                    if (isWishlistDeadlinePassed(currentGroupData)) {
+                    if (isWishlistDeadlinePassed(currentGroupData) && !myExisting) {
                         showToast('The wishlist deadline has passed.', 'error');
                         return;
                     }
@@ -2794,7 +2795,7 @@
             window.saveParticipantNow = function() {
                 if (!currentGroupData || !currentGroupId || !currentUser) return;
                 var editId = document.getElementById('editingParticipantId').value.trim();
-                if (isWishlistDeadlinePassed(currentGroupData)) {
+                if (isWishlistDeadlinePassed(currentGroupData) && !editId) {
                     showToast('The wishlist deadline has passed.', 'error');
                     window.switchRoomTab('participants');
                     return;
@@ -2907,24 +2908,16 @@
                 var isMine = isCurrentParticipantOwner(participant);
                 var editBtn = document.getElementById('editThisWishlistBtn');
                 editBtn.onclick = function() {
-                    if (isWishlistDeadlinePassed(currentGroupData)) {
-                        showToast('Wishlists are locked after the deadline.', 'error');
-                        return;
-                    }
                     window.closeModal('wishlistViewModal');
                     window.requestEditParticipant(participant.id);
                 };
-                editBtn.classList.toggle('hidden', !isMine || isWishlistDeadlinePassed(currentGroupData));
+                editBtn.classList.toggle('hidden', !isMine);
 
                 window.openModal('wishlistViewModal');
             };
 
             window.requestEditParticipant = function(participantId) {
                 if (!currentGroupData) return;
-                if (isWishlistDeadlinePassed(currentGroupData)) {
-                    showToast('Wishlists are locked after the deadline.', 'error');
-                    return;
-                }
                 var participant = (currentGroupData.participants || []).find(function(p) { return p.id === participantId; });
                 if (!participant) return;
 
